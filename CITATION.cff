@@ -1,0 +1,31 @@
+# This CITATION.cff file was generated with cffinit.
+# Visit https://bit.ly/cffinit to generate yours today!
+
+cff-version: 1.2.0
+title: VisualCHG
+message: >-
+  Please only cite VisualCHG to describe the GUI
+  functionalities of the software. If citing the
+  actual constraint hypergraphs, or their simulation,
+  please cite [ConstraintHg](https://github.com/jmorris335/ConstraintHg)
+type: software
+authors:
+  - given-names: John
+    family-names: Morris
+    email: john.h.morris@uah.edu
+    affiliation: SEARCH Lab | The University of Alabama in Huntsville
+    orcid: 'https://orcid.org/0009-0005-6571-1959'
+repository-code: 'https://github.com/SEARCHlaboratory/visualchg'
+url: 'https://constrainthg.readthedocs.io/en/latest/index.html'
+repository: 'https://github.com/jmorris335/ConstraintHg'
+abstract: >-
+  VisualCHG is an open-source playground for viewing,
+  building, editing, and simulating constraint hypergraphs,
+  providing a GUI for most of the functions of ConstraintHg.
+keywords:
+  - modeling
+  - simulation
+  - constraint hypergraph
+  - model-based engineering
+license: MIT
+date-released: '2026-07-26'
