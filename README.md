@@ -1,5 +1,5 @@
 <p align="center">
-<img src="https://github.com/SEARCHlaboratory/visualchg/blob/236bb24fd24c5777c4604556e400369ab294d7d9/public/media/VisualCHG%20Logo.png?raw=true" width="300" alt="VisualCHG">
+<img src="https://github.com/SEARCHlaboratory/visualchg/blob/236bb24fd24c5777c4604556e400369ab294d7d9/public/media/VisualCHG%20Logo.png?raw=true" width="600" alt="VisualCHG">
 </p>
 
 [![Read the Docs](https://img.shields.io/readthedocs/constrainthg?link=https%3A%2F%2Fconstrainthg.readthedocs.io%2Fen%2Flatest%2Findex.html)](https://constrainthg.readthedocs.io/en/latest/)
