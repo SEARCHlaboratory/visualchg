@@ -10,7 +10,7 @@ VisualCHG is an open-source playground for viewing, building, editing, and simul
 
 *Warning: VisualCHG was primary created using generative AI as a research exercise. It is intended to assist exploration of constraint hypergraphs rather than be used for rigorous modeling. Because of this motivation, VisualCHG is aimed at smaller, lightweight functions. Heavy memory use can cause the app to crash, losing all of your data.*
 
-![Example of VisualCHG in the browser](./public/media/image.png)
+![Example of VisualCHG in the browser](./public/media/example.png)
 
 # Use
 To use go to [visualchg.searchlaboratory.org](https://visualchg.searchlaboratory.org), which is synced with the latest version of the app.
