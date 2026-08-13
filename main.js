@@ -8,6 +8,10 @@ let currentFrame = 'default';
 let VCHG_ELEMENT_SELECTED = null;
 let VCHG_KIND_SELECTED = null; // 'NODE', 'EDGE', 'PATH', or null
 
+// Main View Tabs State
+let mainTabs = [];
+let activeMainTabId = null;
+
 // History state
 window.undoStacks = {};
 window.redoStacks = {};
@@ -371,8 +375,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Generate initial blank file
-  createNewFile();
+  // Initialize Main View Tabs (Opens Splashscreen on load)
+  initMainTabs();
 
   // Deselect inputs on Enter
   document.addEventListener('keydown', (e) => {
@@ -814,6 +818,12 @@ function setupFileControls() {
             }
 
             currentFileName = newFileName;
+            const activeTab = mainTabs.find(t => t.id === activeMainTabId);
+            if (activeTab) {
+              activeTab.name = cleanName;
+              activeTab.fileName = newFileName;
+              renderMainTabs();
+            }
             updateFileSelect();
           }
 
@@ -835,19 +845,7 @@ function setupFileControls() {
 }
 
 function createNewFile() {
-  let num = 1;
-  let fname = 'Untitled.chg';
-  let hname = 'Untitled';
-  while (loadedFiles[fname]) {
-    num++;
-    fname = `Untitled${num}.chg`;
-    hname = `Untitled${num}`;
-  }
-  const blankData = {
-    hypergraph: { name: hname, nodes: [], edges: [] },
-    frames: { default: {} }
-  };
-  loadCHG(blankData, fname);
+  addNewTab();
 }
 
 function updateFileSelect() {
@@ -880,39 +878,78 @@ function loadCHG(data, filename) {
     data.hypergraph.name = filename.endsWith('.chg') ? filename.slice(0, -4) : filename;
   }
 
+  const displayName = data.hypergraph.name || (filename.endsWith('.chg') ? filename.slice(0, -4) : filename);
+
   loadedFiles[finalName] = data;
   currentFileName = finalName;
   chgData = loadedFiles[currentFileName];
+
+  let currentTab = mainTabs.find(t => t.id === activeMainTabId);
+  if (currentTab && currentTab.type === 'hypergraph') {
+    currentTab.name = displayName;
+    currentTab.fileName = finalName;
+  } else {
+    let existingTab = mainTabs.find(t => t.fileName === finalName);
+    if (existingTab) {
+      activeMainTabId = existingTab.id;
+    } else {
+      const newTab = {
+        id: 'tab_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        type: 'hypergraph',
+        name: displayName,
+        fileName: finalName
+      };
+      mainTabs.push(newTab);
+      activeMainTabId = newTab.id;
+    }
+  }
+
+  renderMainTabs();
   updateFileSelect();
 
   if (!chgData.frames || Object.keys(chgData.frames).length === 0) {
     chgData.frames = { default: {} };
   }
 
-  // Set to first available frame
   currentFrame = Object.keys(chgData.frames)[0];
+
+  const splashPane = document.getElementById('splashscreen-pane');
+  const cyContainer = document.getElementById('cy-container');
+  const layoutControls = document.getElementById('layout-controls-container');
+  if (splashPane) splashPane.classList.add('hidden');
+  if (cyContainer) cyContainer.style.display = 'block';
+  if (layoutControls) layoutControls.style.display = 'flex';
+
   updateStatus();
 
-  // Populate Frame Select
   const frameSelect = document.getElementById('select-frame');
-  frameSelect.innerHTML = '';
-  Object.keys(chgData.frames).forEach(f => {
-    const opt = document.createElement('option');
-    opt.value = f;
-    opt.textContent = f;
-    if (f === currentFrame) opt.selected = true;
-    frameSelect.appendChild(opt);
-  });
+  if (frameSelect) {
+    frameSelect.innerHTML = '';
+    Object.keys(chgData.frames).forEach(f => {
+      const opt = document.createElement('option');
+      opt.value = f;
+      opt.textContent = f;
+      if (f === currentFrame) opt.selected = true;
+      frameSelect.appendChild(opt);
+    });
 
-  frameSelect.onchange = (e) => {
-    currentFrame = e.target.value;
-    renderGraph();
-  };
+    frameSelect.onchange = (e) => {
+      currentFrame = e.target.value;
+      renderGraph();
+    };
+  }
 
   renderGraph();
   buildOutline();
   selectEntity(null, null);
   logOutput('Loaded CHG file successfully.');
+
+  requestAnimationFrame(() => {
+    if (typeof cy !== 'undefined' && cy) {
+      cy.resize();
+      cy.fit();
+    }
+  });
 }
 
 async function populateDemos() {
@@ -1955,7 +1992,8 @@ function updateStatus() {
   const statusText = document.getElementById('status-text');
 
   const displayName = chgData && chgData.hypergraph && chgData.hypergraph.name ? chgData.hypergraph.name : (currentFileName || 'Waiting to Load Hypergraph');
-  document.getElementById('status-filename').innerText = displayName;
+  const fnEl = document.getElementById('status-filename');
+  if (fnEl) fnEl.innerText = displayName;
 
   if (VCHG_KIND_SELECTED === 'PATH') {
     const edgeNodes = cy.elements('.path-highlight').filter('node.edge-node');
@@ -2364,3 +2402,294 @@ window.renderRelationsPane = function () {
     renderList(e.target.value);
   };
 };
+
+// Main Viewer Tab Management Functions
+function getNextUntitledName() {
+  const existingNames = mainTabs.map(t => t.name);
+  if (!existingNames.includes("Untitled")) {
+    return "Untitled";
+  }
+  let i = 2;
+  while (existingNames.includes(`Untitled ${i}`)) {
+    i++;
+  }
+  return `Untitled ${i}`;
+}
+
+function initMainTabs() {
+  const blankName = "Untitled";
+  const blankFileName = `${blankName}.chg`;
+  const blankData = {
+    hypergraph: { name: blankName, nodes: [], edges: [] },
+    frames: { default: {} }
+  };
+  loadedFiles[blankFileName] = blankData;
+
+  const splashTab = { id: 'splashscreen', type: 'splash', name: 'Quickstart' };
+  const untitledTab = {
+    id: 'tab_untitled_init',
+    type: 'hypergraph',
+    name: blankName,
+    fileName: blankFileName
+  };
+
+  mainTabs = [splashTab, untitledTab];
+  activeMainTabId = 'splashscreen';
+  renderMainTabs();
+  switchMainTab('splashscreen');
+
+  const btnAddTab = document.getElementById('btn-add-tab');
+  if (btnAddTab) {
+    btnAddTab.addEventListener('click', () => {
+      addNewTab();
+    });
+  }
+
+  const btnTabMenu = document.getElementById('btn-tab-menu');
+  if (btnTabMenu) {
+    btnTabMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleTabMenu();
+    });
+  }
+
+  const btnOpenSplash = document.getElementById('btn-open-splashscreen');
+  if (btnOpenSplash) {
+    btnOpenSplash.addEventListener('click', () => {
+      openSplashscreenTab();
+    });
+  }
+
+  const btnOpenAbout = document.getElementById('btn-open-about');
+  if (btnOpenAbout) {
+    btnOpenAbout.addEventListener('click', () => {
+      showAboutModal();
+    });
+  }
+
+  const aboutClose = document.getElementById('about-modal-close');
+  const aboutModal = document.getElementById('about-modal');
+  if (aboutClose && aboutModal) {
+    aboutClose.addEventListener('click', () => {
+      aboutModal.classList.add('hidden');
+    });
+    aboutModal.addEventListener('click', (e) => {
+      if (e.target === aboutModal) {
+        aboutModal.classList.add('hidden');
+      }
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    const popdown = document.getElementById('tab-menu-popdown');
+    const btnMenu = document.getElementById('btn-tab-menu');
+    if (popdown && !popdown.classList.contains('hidden')) {
+      if (!popdown.contains(e.target) && !btnMenu.contains(e.target)) {
+        popdown.classList.add('hidden');
+      }
+    }
+  });
+}
+
+function openSplashscreenTab() {
+  let splashTab = mainTabs.find(t => t.type === 'splash');
+  if (!splashTab) {
+    splashTab = { id: 'splashscreen', type: 'splash', name: 'Quickstart' };
+    mainTabs.unshift(splashTab);
+  }
+  switchMainTab(splashTab.id);
+}
+
+function addNewTab() {
+  const name = getNextUntitledName();
+  const fname = `${name}.chg`;
+  const blankData = {
+    hypergraph: { name: name, nodes: [], edges: [] },
+    frames: { default: {} }
+  };
+  const newTab = {
+    id: 'tab_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+    type: 'hypergraph',
+    name: name,
+    fileName: fname
+  };
+  mainTabs.push(newTab);
+  activeMainTabId = newTab.id;
+
+  loadedFiles[fname] = blankData;
+  loadCHG(blankData, fname);
+  renderMainTabs();
+  switchMainTab(newTab.id);
+}
+
+function renderMainTabs() {
+  const listEl = document.getElementById('main-tabs-list');
+  if (!listEl) return;
+  listEl.innerHTML = '';
+
+  mainTabs.forEach(tab => {
+    const tabEl = document.createElement('div');
+    tabEl.className = `main-tab-item${tab.id === activeMainTabId ? ' active' : ''}`;
+    tabEl.title = tab.name;
+
+    const titleEl = document.createElement('span');
+    titleEl.className = 'tab-title';
+    titleEl.textContent = tab.name;
+    tabEl.appendChild(titleEl);
+
+    const closeBtn = document.createElement('span');
+    closeBtn.className = 'tab-close-btn';
+    closeBtn.innerHTML = '&times;';
+    closeBtn.title = 'Close tab';
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeMainTab(tab.id);
+    });
+    tabEl.appendChild(closeBtn);
+
+    tabEl.addEventListener('click', () => {
+      switchMainTab(tab.id);
+    });
+
+    listEl.appendChild(tabEl);
+  });
+}
+
+function switchMainTab(tabId) {
+  const targetTab = mainTabs.find(t => t.id === tabId);
+  if (!targetTab) return;
+
+  activeMainTabId = tabId;
+  renderMainTabs();
+
+  const splashPane = document.getElementById('splashscreen-pane');
+  const cyContainer = document.getElementById('cy-container');
+  const layoutControls = document.getElementById('layout-controls-container');
+
+  if (targetTab.type === 'splash') {
+    if (splashPane) splashPane.classList.remove('hidden');
+    if (cyContainer) cyContainer.style.display = 'none';
+    if (layoutControls) layoutControls.style.display = 'none';
+    const statusText = document.getElementById('status-text');
+    if (statusText) statusText.textContent = 'Ready';
+  } else {
+    if (splashPane) splashPane.classList.add('hidden');
+    if (cyContainer) cyContainer.style.display = 'block';
+    if (layoutControls) layoutControls.style.display = 'flex';
+
+    if (targetTab.fileName && loadedFiles[targetTab.fileName]) {
+      currentFileName = targetTab.fileName;
+      chgData = loadedFiles[currentFileName];
+      updateFileSelect();
+      if (chgData) {
+        currentFrame = Object.keys(chgData.frames || { default: {} })[0] || 'default';
+        const frameSelect = document.getElementById('select-frame');
+        if (frameSelect && chgData.frames) {
+          frameSelect.innerHTML = '';
+          Object.keys(chgData.frames).forEach(f => {
+            const opt = document.createElement('option');
+            opt.value = f;
+            opt.textContent = f;
+            if (f === currentFrame) opt.selected = true;
+            frameSelect.appendChild(opt);
+          });
+        }
+        renderGraph();
+        buildOutline();
+        selectEntity(null, null);
+        updateStatus();
+      }
+    }
+
+    requestAnimationFrame(() => {
+      if (typeof cy !== 'undefined' && cy) {
+        cy.resize();
+        cy.fit();
+      }
+    });
+  }
+}
+
+function closeMainTab(tabId) {
+  const index = mainTabs.findIndex(t => t.id === tabId);
+  if (index === -1) return;
+
+  mainTabs.splice(index, 1);
+
+  if (mainTabs.length === 0) {
+    addNewTab();
+    return;
+  } else if (activeMainTabId === tabId) {
+    const nextTab = mainTabs[Math.min(index, mainTabs.length - 1)];
+    activeMainTabId = nextTab.id;
+  }
+
+  renderMainTabs();
+  switchMainTab(activeMainTabId);
+}
+
+function toggleTabMenu() {
+  const popdown = document.getElementById('tab-menu-popdown');
+  const btnMenu = document.getElementById('btn-tab-menu');
+  if (!popdown) return;
+
+  if (!popdown.classList.contains('hidden')) {
+    popdown.classList.add('hidden');
+    return;
+  }
+
+  popdown.innerHTML = '';
+  mainTabs.forEach(tab => {
+    const item = document.createElement('div');
+    item.className = `tab-menu-item${tab.id === activeMainTabId ? ' active' : ''}`;
+
+    const label = document.createElement('span');
+    label.textContent = tab.name;
+    item.appendChild(label);
+
+    if (tab.id === activeMainTabId) {
+      const check = document.createElement('span');
+      check.textContent = '✓';
+      item.appendChild(check);
+    }
+
+    item.addEventListener('click', () => {
+      switchMainTab(tab.id);
+      popdown.classList.add('hidden');
+    });
+
+    popdown.appendChild(item);
+  });
+
+  if (btnMenu) {
+    const rect = btnMenu.getBoundingClientRect();
+    popdown.style.left = `${rect.left}px`;
+  }
+
+  popdown.classList.remove('hidden');
+}
+
+async function showAboutModal() {
+  const modal = document.getElementById('about-modal');
+  const versionEl = document.getElementById('about-version');
+  const copyrightEl = document.getElementById('about-copyright');
+
+  if (copyrightEl) {
+    const year = new Date().getFullYear();
+    copyrightEl.textContent = `Copyright ${year} John Morris. All rights reserved.`;
+  }
+
+  if (modal) modal.classList.remove('hidden');
+
+  try {
+    const res = await fetch('https://api.github.com/repos/SEARCHlaboratory/visualchg/releases/latest');
+    if (res.ok) {
+      const data = await res.json();
+      const versionTag = data.tag_name || data.name || 'v1.0.0';
+      if (versionEl) versionEl.textContent = `Version ${versionTag}`;
+    }
+  } catch (err) {
+    console.warn('Unable to fetch latest release version:', err);
+  }
+}
+

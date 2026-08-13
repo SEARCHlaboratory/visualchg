@@ -278,11 +278,22 @@
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             </svg>
           </a>
-          <a href="https://www.searchlaboratory.org" target="_blank" title="Lab Home Page">
-            <div
-              style="width: 18px; height: 18px; background-color: currentColor; -webkit-mask: url('/media/icons/SEARCH Lab Icon.png') no-repeat center / contain; mask: url('/media/icons/SEARCH Lab Icon.png') no-repeat center / contain;">
-            </div>
-          </a>
+          <button id="btn-open-splashscreen" class="sidebar-icon-btn" title="Help / Splashscreen">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </button>
+          <button id="btn-open-about" class="sidebar-icon-btn" title="About VisualCHG">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+          </button>
         </div>
       </div>
     </aside>
@@ -291,6 +302,46 @@
 
     <!-- Main View Area -->
     <main id="main-view">
+      <!-- Splashscreen Pane -->
+      <div id="splashscreen-pane" class="splashscreen-pane">
+        <div class="splashscreen-content">
+          <h1>Welcome to VisualCHG</h1>
+          <p class="lead">VisualCHG is a graphical editor for constraint hypergraphs. It can be used to model and
+            simulate complex systems of any kind.</p>
+
+          <h2>What to Know</h2>
+          <p>A constraint hypergraph has nodes, which represent variables, and edges, which represent functions. If you
+            wanted to model a falling object you might make a node for <code>gravity</code>, <code>intial_height</code>,
+            <code>height</code>, and <code>time</code>, and then constrain them with a function such as <span
+              class="math-expr">h = h<sub>0</sub> &minus; &frac12;gt<sup>2</sup></span>. This function would be
+            represented as a directed edge that leads from <code>gravity</code>, <code>initial_height</code>, and
+            <code>time</code> (the source nodes) and points to <code>height</code> (the target node). You could then add
+            other functions for calculating the initial height, or the total fall time, etc. and voilà, you have a
+            system.
+          </p>
+
+          <div class="splashscreen-img-container">
+            <img src="/media/falling_chg.png"
+              alt="Simple constraint hypergraph calculating the height of a falling object" />
+          </div>
+
+          <h2>Quickstart</h2>
+          <p>To learn how to use VisualCHG, <strong>follow the tooltips next to each feature.</strong> They are marked
+            with a little (i) symbol and describe what each feature does and how to use it.</p>
+          <p>There are also several demonstrations that are preloaded for easy browsing. On the `File` tab try loading
+            either the <code>Basic Demo</code> or <code>Pendulum Demo</code>.</p>
+
+          <p>Otherwise, the basic functions of VisualCHG start when you make a system. Try adding nodes using
+            the sidebar on the right, and then connecting them by adding new edges. You can simulate a system by
+            clicking
+            on the node and pressing the blue "Simulate" button in the "Info" tab.</p>
+
+          <h2>More Information</h2>
+          <p>To learn more about how to build constraint hypergraphs, or how the underlying simulation is conducted,
+            check out <a href="https://constrainthg.readthedocs.io/en/latest/">constrainthg.readthedocs.io</a></p>
+        </div>
+      </div>
+
       <div id="relations-pane" class="relations-pane">
         <div class="relations-pane-header">
           <h3>Current Relations</h3>
@@ -388,16 +439,28 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 7v6h-6"></path>
-              <path d="M3 17a9 9 0 019-9 9 9 0 016 2.3l3 2.7"></path>
+              <path d="M3 17a9 9 0 019-9 9 0 016 2.3l3 2.7"></path>
             </svg>
           </button>
-        </div>
-        <div class="status-center" id="status-filename">
-          New Hypergraph
+
+          <!-- Main View Tabs Wrapper -->
+          <div id="main-tabs-wrapper" class="main-tabs-wrapper">
+            <button id="btn-tab-menu" class="icon-btn tab-action-btn" title="All Tabs">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <div id="main-tabs-list" class="main-tabs-list"></div>
+            <button id="btn-add-tab" class="icon-btn tab-action-btn" title="New Tab">+</button>
+          </div>
         </div>
         <div class="status-right" id="status-text">
           Ready
         </div>
+        <div id="tab-menu-popdown" class="tab-menu-popdown hidden"></div>
       </footer>
     </main>
 
@@ -550,6 +613,16 @@
         <button id="modal-btn-cancel" class="btn">Cancel</button>
         <button id="modal-btn-confirm" class="btn primary-action">Confirm</button>
       </div>
+    </div>
+  </div>
+
+  <!-- About Modal -->
+  <div id="about-modal" class="modal-backdrop hidden">
+    <div class="about-modal-card">
+      <button id="about-modal-close" class="modal-close-icon" title="Close">&times;</button>
+      <img src="/media/VisualCHG_logo.png" alt="VisualCHG Logo" class="about-logo" />
+      <div id="about-version" class="about-version">Version v1.0.0</div>
+      <div id="about-copyright" class="about-copyright">Copyright 2026 John Morris. All rights reserved.</div>
     </div>
   </div>
 </body>

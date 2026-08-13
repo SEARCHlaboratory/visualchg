@@ -4,6 +4,7 @@
 
 [![Read the Docs](https://img.shields.io/readthedocs/constrainthg?link=https%3A%2F%2Fconstrainthg.readthedocs.io%2Fen%2Flatest%2Findex.html)](https://constrainthg.readthedocs.io/en/latest/)
 [![Build](https://img.shields.io/github/actions/workflow/status/SEARCHlaboratory/visualchg/static.yml)](https://visualchg.searchlaboratory.org)
+[![GitHub Release](https://img.shields.io/github/v/release/SEARCHlaboratory/visualchg)](https://github.com/SEARCHlaboratory/visualchg/releases)
 [![Go to application](https://img.shields.io/badge/Use_VisualCHG-blue)](https://visualchg.searchlaboratory.org)
 
 VisualCHG is an open-source playground for viewing, building, editing, and simulating constraint hypergraphs. As such it provides a GUI for most of the functions of [ConstraintHg](https://constrainthg.readthedocs.io/en/latest/index.html). VisualCHG is  as a client-side web app available at [visualchg.searchlaboratory.org](https://visualchg.searchlaboratory.org).
