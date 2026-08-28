@@ -772,25 +772,32 @@ function setupFileControls() {
     });
   }
 
-  document.getElementById('btn-upload').addEventListener('click', () => {
-    document.getElementById('file-upload').click();
-  });
+  const btnUpload = document.getElementById('btn-upload');
+  const fileUpload = document.getElementById('file-upload');
 
-  document.getElementById('file-upload').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        try {
-          const data = JSON.parse(evt.target.result);
-          loadCHG(data, file.name);
-        } catch (err) {
-          logOutput('Invalid JSON file.', true);
-        }
-      };
-      reader.readAsText(file);
-    }
-  });
+  if (btnUpload && fileUpload) {
+    btnUpload.addEventListener('click', () => {
+      fileUpload.click();
+    });
+
+    fileUpload.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const data = JSON.parse(evt.target.result);
+            loadCHG(data, file.name);
+          } catch (err) {
+            logOutput('Invalid JSON or .chg file format.', true);
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      }
+    });
+  }
 
   const btnRenameFile = document.getElementById('btn-rename-file');
   if (btnRenameFile) {
@@ -871,6 +878,20 @@ function updateFileSelect() {
 }
 
 function loadCHG(data, filename) {
+  if (!data) return;
+
+  if (!data.hypergraph) {
+    const rawName = data.name || (filename.endsWith('.chg') ? filename.slice(0, -4) : filename);
+    data = {
+      hypergraph: {
+        name: rawName,
+        nodes: data.nodes || [],
+        edges: data.edges || []
+      },
+      frames: data.frames || { default: {} }
+    };
+  }
+
   let finalName = filename;
   if (data && data.hypergraph && data.hypergraph.name) {
     finalName = `${data.hypergraph.name}.chg`;
